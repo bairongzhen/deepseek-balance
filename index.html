@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>DeepSeek 余额查询</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px; padding: 32px 28px;
+    width: 100%; max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  h1 { font-size: 22px; color: #1a1a2e; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  h1 span { background: #4a3f8a; color: white; font-size: 12px; padding: 2px 8px; border-radius: 10px; }
+  .subtitle { font-size: 13px; color: #888; margin-bottom: 24px; }
+  .balance-box {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 16px; padding: 24px; color: white; text-align: center; margin-bottom: 20px;
+  }
+  .balance-box .label { font-size: 13px; opacity: 0.8; }
+  .balance-box .amount { font-size: 48px; font-weight: 700; margin: 8px 0; }
+  .balance-box .currency { font-size: 20px; opacity: 0.8; }
+  .details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .detail-item {
+    background: #f5f5ff; border-radius: 12px; padding: 16px; text-align: center;
+  }
+  .detail-item .val { font-size: 20px; font-weight: 600; color: #1a1a2e; }
+  .detail-item .lbl { font-size: 12px; color: #888; margin-top: 4px; }
+  .status {
+    text-align: center; margin-top: 16px; font-size: 13px; color: #666;
+  }
+  .status .ok { color: #22c55e; font-weight: 600; }
+  .status .err { color: #ef4444; font-weight: 600; }
+  .btn {
+    display: block; width: 100%; padding: 14px; margin-top: 16px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: none; border-radius: 12px; color: white; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn:disabled { opacity: 0.5; cursor: wait; }
+  .error-msg { color: #ef4444; font-size: 13px; text-align: center; margin-top: 12px; }
+  .update-time { text-align: center; font-size: 11px; color: #aaa; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>DeepSeek <span>余额</span></h1>
+  <div class="subtitle">实时查询 DeepSeek API 账户余额</div>
+  <div class="balance-box">
+    <div class="label">账户余额</div>
+    <div class="amount" id="totalBalance">--</div>
+    <div class="currency" id="currency">CNY</div>
+  </div>
+  <div class="details">
+    <div class="detail-item">
+      <div class="val" id="grantedBalance">--</div>
+      <div class="lbl">免费额度</div>
+    </div>
+    <div class="detail-item">
+      <div class="val" id="toppedUpBalance">--</div>
+      <div class="lbl">充值余额</div>
+    </div>
+  </div>
+  <div class="status" id="status">加载中...</div>
+  <div class="update-time" id="updateTime"></div>
+  <button class="btn" id="refreshBtn" onclick="fetchBalance()">⟳ 刷新</button>
+  <div class="error-msg" id="errorMsg"></div>
+</div>
+<script>
+async function fetchBalance() {
+  const btn = document.getElementById('refreshBtn');
+  const status = document.getElementById('status');
+  const errorMsg = document.getElementById('errorMsg');
+  btn.disabled = true; errorMsg.textContent = '';
+  status.innerHTML = '查询中...';
+  try {
+    const r = await fetch('/api/balance');
+    const d = await r.json();
+    if (d.total_balance !== undefined) {
+      document.getElementById('totalBalance').textContent = '¥' + d.total_balance;
+      document.getElementById('grantedBalance').textContent = '¥' + (d.granted_balance || '0.00');
+      document.getElementById('toppedUpBalance').textContent = '¥' + (d.topped_up_balance || '0.00');
+      document.getElementById('currency').textContent = d.currency || 'CNY';
+      status.innerHTML = d.is_available ? '<span class="ok">● 服务正常</span>' : '<span class="err">● 服务不可用</span>';
+      document.getElementById('updateTime').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN');
+    } else {
+      errorMsg.textContent = d.error || '获取失败';
+      status.innerHTML = '<span class="err">● 查询失败</span>';
+    }
+  } catch(e) {
+    errorMsg.textContent = '网络错误：' + e.message;
+    status.innerHTML = '<span class="err">● 连接失败</span>';
+  }
+  btn.disabled = false;
+}
+fetchBalance();
+setInterval(fetchBalance, 60000);
+</script>
+</body>
+</html>
